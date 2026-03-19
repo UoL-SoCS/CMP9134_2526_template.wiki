@@ -22,13 +22,13 @@ Click **Use this template** (top-right) → **Create a new repository** → choo
 
 This gives you your own repository under your GitHub account, using the template.
 
-**All your work today (and possibly your assessment work?) should live in your own repository.**
+**All your work today (and possibly your assessment work?) should live in your own repository.** This is *your* playground, start playing...
 
 ---
 
 ### 2. Open in VS Code Dev Container
 
-Open VSCode and clone **your fork** to your machine and open it.
+Open VSCode and clone **your repository** to your machine and open it.
 
 VS Code will detect the `.devcontainer/` folder and show a notification:
 
@@ -59,11 +59,12 @@ Once the dev container is running, click the **Ports** tab in the VS Code bottom
 
 VS Code adds a 🌐 icon next to each forwarded port. Click it to open that service in your browser.
 
-> **On GitHub Codespaces?** The URLs will be something like `https://xxx-8000.app.github.dev` instead of `localhost`. Use whatever URL VS Code gives you — the port numbers are the same.
+> **On GitHub Codespaces?** You can also try GitHub Codespaces, which is basically VSCode in the cloud. A devcontainer allows you to define the working environment so a cloud "computer" is set up exactly with your development environments. 
+The URLs will be something like `https://xxx-8000.app.github.dev` instead of `localhost`. Use whatever URL VS Code gives you — the port numbers are the same.
 
 ---
 
-## Task 0 — Verify everything is running *(~10 minutes)*
+## Task 0 — Verify everything is running
 
 Open a **terminal inside the dev container** (`Terminal → New Terminal`) and run:
 
