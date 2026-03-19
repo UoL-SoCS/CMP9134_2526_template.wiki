@@ -11,28 +11,24 @@
 
 ## Before you start
 
-### 1. Fork the template repository
+### 1. Use the template repository
 
 Go to:
-```
+
 https://github.com/UoL-SoCS/CMP9134_2526_template
-```
 
-Click **Fork** (top-right) → name your repository or leave the default → **Create fork**.
 
-This gives you your own copy of the repository under your GitHub account.
+Click **Use this template** (top-right) → **Create a new repository** → choose yourself as owner, and name your repository → choose visibility **private** (advised to avoid any possible collusion risk of your work, but up to you) → click **Create Repository**
 
-**All your work today (and possibly your assessment work?) should live in your fork.**
+This gives you your own repository under your GitHub account, using the template.
+
+**All your work today (and possibly your assessment work?) should live in your own repository.**
 
 ---
 
 ### 2. Open in VS Code Dev Container
 
-Clone **your fork** to your machine, then open the folder in VS Code:
-
-```
-File → Open Folder → select the cloned repo
-```
+Open VSCode and clone **your fork** to your machine and open it.
 
 VS Code will detect the `.devcontainer/` folder and show a notification:
 
