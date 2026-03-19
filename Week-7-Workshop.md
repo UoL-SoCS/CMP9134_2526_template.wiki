@@ -66,31 +66,35 @@ The URLs will be something like `https://xxx-8000.app.github.dev` instead of `lo
 
 ## Task 0 — Verify everything is running
 
-Open a **terminal inside the dev container** (`Terminal → New Terminal`) and run:
+Open a **terminal OUTSIDE of the dev container** (`Terminal → New Terminal`) and run:
 
 ```bash
-docker compose ps
+docker ps
 ```
 
-You should see three services listed. Note their state — are they all healthy?
+(or simply check Docker Desktop on Windows)
 
-Now open each of these in your browser (use the Ports tab):
+You should see three services listed. Note their state — are they all running/healthy?
+
+Now, VSCode, open each of these in your browser (use the Ports tab):
+
+<img width="489" height="88" alt="image" src="https://github.com/user-attachments/assets/227eba4e-c3c4-4df1-8c53-5544540feddf" />
 
 | URL | What you should see |
 |---|---|
-| `http://localhost:80` | The GCS dashboard — position, battery, status cards |
-| `http://localhost:8000/docs` | FastAPI interactive API docs (Swagger UI) |
-| `http://localhost:5000/docs` | Robot simulator API docs |
+| Frontend | The basic dashboard — position, battery, status cards |
+| Backend API | go to `/docs`, FastAPI interactive API docs (Swagger UI) |
+| Robot API | go to `/docs`,  Robot simulator API docs |
 
 **Checkpoint questions — answer these before moving on:**
 
 1. How many Docker containers are running right now? Run `docker compose ps` to check.
-2. Open the dashboard at port 80. Is the robot status updating? How often?
-3. Open the robot API docs at port 5000. What endpoints does the robot expose?
+2. Open the dashboard. Is the robot status showing as connected? 
+3. Open the robot API docs. What endpoints does the robot expose? Does it meet your expectations.
 
 ---
 
-## Task 1 — Read the stack before you touch it *(~20 minutes)*
+## Task 1 — Explore and Read the stack before you touch it
 
 The template is deliberately annotated — every key line in `docker-compose.yml`,
 `devcontainer.json`, and the `Dockerfile` has a comment explaining what it does and why.
@@ -103,7 +107,7 @@ Open these files in VS Code and read through them:
 - `backend/Dockerfile`
 
 As you read, answer the following questions. Write your answers in a scratch file
-or a comment — they will be useful when writing your assessment report.
+or a comment — they will be useful when writing your assessment report. You have to use a search engine to do some research yourself!
 
 ---
 
@@ -128,12 +132,12 @@ or a comment — they will be useful when writing your assessment report.
 **Questions on the Dockerfile (`backend/Dockerfile`):**
 
 5. The Dockerfile has three stages: `base`, `development`, and `production`.
-   Which stage does the dev container use? Which does the CI pipeline use?
-   *(Hint: check `docker-compose.devcontainer.yml` and `.github/workflows/ci.yml`.)*
+   Which stage does the devcontainer use? Which does the CI pipeline use?
+   *(Hint: check `docker-compose.devcontainer.yml`, `docker-compose.yml`, and `.github/workflows/ci.yml`.)*
 
-6. The production stage creates a non-root user called `gcs`. Why is this good practice?
+6. The *production* stage creates a non-root user called `gcs` (see `backend/Dockerfile`). Why is this good practice?
 
-7. The development stage starts with `CMD ["uvicorn", "main:app", ... "--reload"]`.
+7. The development stage defines the command to execute upon start with `CMD ["uvicorn", "main:app", ... "--reload"]`.
    But in the dev container, `uvicorn` is not running by default.
    What command overrides this, and why? *(Hint: `docker-compose.devcontainer.yml`.)*
 
