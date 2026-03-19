@@ -18,10 +18,11 @@ Go to:
 https://github.com/UoL-SoCS/CMP9134_2526_template
 ```
 
-Click **Fork** (top-right) → keep the defaults → **Create fork**.
+Click **Fork** (top-right) → name your repository or leave the default → **Create fork**.
 
 This gives you your own copy of the repository under your GitHub account.
-**All your assessment work should live in your fork.**
+
+**All your work today (and possibly your assessment work?) should live in your fork.**
 
 ---
 
