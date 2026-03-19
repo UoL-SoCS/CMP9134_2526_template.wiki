@@ -143,37 +143,7 @@ or a comment — they will be useful when writing your assessment report. You ha
 
 ---
 
-**Live exploration:**
-
-Watch the robot simulator logs in real time. In your terminal:
-
-```bash
-docker compose logs robot-api --follow
-```
-
-Leave this running for 30 seconds. You should see:
-- Normal requests coming in
-- Occasionally, a **chaos monkey** outage being triggered (503 responses)
-
-Press `Ctrl+C` to stop.
-
-Now trace a request manually. The dashboard at port 80 calls `/api/status` —
-but who actually handles that request?
-
-```bash
-# Call the backend directly (port 8000)
-curl http://localhost:8000/api/status
-
-# Call the robot directly (port 5000)
-curl http://localhost:5000/api/status
-```
-
-Are the responses the same? Where does the backend get its data from?
-*(Check `backend/robot_client.py` and `backend/main.py`.)*
-
----
-
-## Task 2 — Extend the robot client *(~30 minutes)*
+## Task 2 — Extend the robot client
 
 Open `backend/robot_client.py`.
 
@@ -188,15 +158,19 @@ async def reset(self) -> dict[str, Any]:
     raise NotImplementedError("Reset command not implemented yet")
 ```
 
-Your job is to implement them.
+Your job is to implement at least *one* of them.
 
 ---
 
 ### Step 2a — Check the robot API docs
 
-Open `http://localhost:5000/docs` in your browser.
+Open `robot-api:5000/docs` (from "ports" in VSCode, this is *likely* http://localhost:5000/docs) in your browser.
 
-Find the `POST /api/move` endpoint. Click it → **Try it out** → fill in `x` and `y` values → **Execute**.
+Find the `POST /api/move` endpoint. It should look like this:
+
+<img width="349" height="172" alt="image" src="https://github.com/user-attachments/assets/5cd297b1-9f89-41ef-bbdd-59bee004da1c" />
+
+Click it → **Try it out** → fill in `x` and `y` values → **Execute**.
 
 Note:
 - What is the request body format? (JSON with `x` and `y` fields)
@@ -207,9 +181,9 @@ Do the same for `POST /api/reset`.
 
 ---
 
-### Step 2b — Implement `move()`
+### Step 2b — Implement `move()` or `reset()`
 
-In `robot_client.py`, replace the `NotImplementedError` in `move()` with a real implementation.
+In `robot_client.py`, replace the `NotImplementedError` with a real implementation.
 
 Model it on `get_status()` — it uses `httpx.AsyncClient` to send a GET request.
 `move()` should send a **POST** request to `/api/move` with a JSON body:
@@ -218,47 +192,27 @@ Model it on `get_status()` — it uses `httpx.AsyncClient` to send a GET request
 {"x": x, "y": y}
 ```
 
-The `httpx` POST call looks like:
-
-```python
-response = await client.post(url, json={"x": x, "y": y}, timeout=5.0)
-```
-
 Make sure to:
 - Raise `RobotConnectionError` on any exception (match the pattern in `get_status()`)
 - Return the parsed JSON response
 
 ---
 
-### Step 2c — Implement `reset()`
-
-Do the same for `reset()` — it's a POST to `/api/reset` with no body.
-
----
-
-### Step 2d — Add endpoints to `main.py`
+### Step 2c — Add endpoints to `main.py`
 
 Open `backend/main.py`. You can see the stub route skeletons in the comments at the bottom.
 
-Add these two routes:
+Add a new route for your new function (either `move` or `reset`):
+
+
+e.g. start with 
 
 ```python
 @app.post("/api/move")
 async def move_robot(x: int, y: int):
     """Send a move command to the robot."""
-    try:
-        return await robot.move(x, y)
-    except RobotConnectionError as exc:
-        return {"error": str(exc)}
+    ...
 
-
-@app.post("/api/reset")
-async def reset_robot():
-    """Reset the robot simulation."""
-    try:
-        return await robot.reset()
-    except RobotConnectionError as exc:
-        return {"error": str(exc)}
 ```
 
 > **Hot reload:** Because the dev container runs uvicorn with `--reload`, your changes
@@ -268,7 +222,7 @@ async def reset_robot():
 
 ---
 
-### Step 2e — Start the backend
+### Step 2d — Start the backend
 
 The dev container keeps the container alive but does **not** start uvicorn automatically
 (so you can make changes before it starts). In your terminal:
@@ -278,7 +232,7 @@ cd /workspace/backend
 uvicorn main:app --host 0.0.0.0 --port 8000 --reload
 ```
 
-Leave this running. You should see:
+Leave this running in the terminal. You should see:
 
 ```
 INFO:     Uvicorn running on http://0.0.0.0:8000 (Press CTRL+C to quit)
@@ -287,12 +241,12 @@ INFO:     Started reloader process
 
 ---
 
-### Step 2f — Test your new endpoints
+### Step 2e — Test your new endpoints
 
-Open `http://localhost:8000/docs` in your browser. You should now see:
+Open `backend API` port, likely at http://localhost:8000/docs` in your browser. You should now see:
 
 - `GET /api/status`
-- `POST /api/move`
+- `POST /api/move`, *or*
 - `POST /api/reset`
 
 Test each one using the **Try it out** button in Swagger.
@@ -300,36 +254,15 @@ Test each one using the **Try it out** button in Swagger.
 For `/api/move`, try:
 - Valid coordinates: `x=5, y=3`
 - Out-of-range coordinates: `x=25, y=0`
-- Watch the dashboard at port 80 — does the position update?
+
 
 ---
 
 ### Stretch: Handle the chaos monkey
 
-The robot has a **chaos monkey** — it randomly injects 503 errors and HTTP latency
-into every request. Your `move()` and `reset()` implementations will sometimes fail.
+The robot has a **chaos monkey** — it randomly fails communication. Your `move()` or `reset()` implementations will sometimes fail.
 
-Add basic retry logic to `robot_client.py`:
-
-```python
-import asyncio
-
-async def move(self, x: int, y: int) -> dict[str, Any]:
-    for attempt in range(3):           # try up to 3 times
-        try:
-            async with httpx.AsyncClient() as client:
-                response = await client.post(
-                    f"{self._base}/api/move",
-                    json={"x": x, "y": y},
-                    timeout=5.0,
-                )
-                response.raise_for_status()
-                return response.json()
-        except Exception as exc:
-            if attempt == 2:           # last attempt — give up
-                raise RobotConnectionError(f"Robot unreachable after 3 attempts: {exc}") from exc
-            await asyncio.sleep(0.5)   # wait before retrying
-```
+Explore how to add a basic retry logic to `robot_client.py`.
 
 Why does this matter? Your assessment brief explicitly requires robust error handling
 for the chaos monkey. The *Critical Reflection* section (S1, 20% of marks) expects you
@@ -337,7 +270,7 @@ to discuss engineering decisions like this.
 
 ---
 
-## Task 3 — Commit and watch CI run *(~15 minutes)*
+## Task 3 — Commit and watch CI run
 
 You have extended the backend. Now push your changes and watch the CI pipeline test them.
 
@@ -352,16 +285,13 @@ git commit -m "implement move and reset robot endpoints"
 git push
 ```
 
+Or you simply use the built-in VSCode tools ;-)
+
 ### Step 3b — Watch the Actions run
 
 Go to your forked repository on GitHub → **Actions** tab.
 
 You will see a workflow called **CI — Build, Test & Push** running. It has two jobs:
-
-| Job | What it does |
-|---|---|
-| `Test (Python 3.11 / 3.12)` | Runs `pytest` inside the container |
-| `Docker Compose integration` | Builds the full stack, starts it, and hits `/health` |
 
 Click into each job and read through the steps.
 
@@ -373,49 +303,6 @@ Click into each job and read through the steps.
 3. Do your new `/api/move` and `/api/reset` endpoints get tested by the CI pipeline?
    If not, what kind of test would you write to cover them?
 
-> This last question is not rhetorical — the answer is what Week 8 (Testing & TDD)
-> is about, and it is worth 20% of your assessment marks.
-
----
-
-## What to take away
-
-| Concept | Where you saw it | Assessment section |
-|---|---|---|
-| Multi-container orchestration | `docker-compose.yml` | S4 (20%) |
-| Dev containers = reproducible environments | `.devcontainer/` | S4 distinction |
-| Multi-stage Docker builds | `backend/Dockerfile` | S4 — production vs dev |
-| Services communicate by name, not IP | `ROBOT_API_URL=http://robot-api:5000` | S1 (architecture discussion) |
-| Chaos monkey → retry logic | `robot_client.py` stretch task | S1 (SE principles) |
-| CI/CD pipeline runs tests in containers | `.github/workflows/ci.yml` | S4 (CI/CD evidence) |
-| Healthchecks control startup order | `depends_on: condition: service_healthy` | S4 |
-
-Your assessment requires `docker-compose` and containerisation as a **marked criterion (20%)**.
-The template gives you the infrastructure — your job is to implement the application on top of it.
-
----
-
-## Quick reference
-
-```bash
-# Start the full stack
-docker compose up --build
-
-# Check running containers
-docker compose ps
-
-# Follow logs for a service
-docker compose logs backend --follow
-docker compose logs robot-api --follow
-
-# Start the backend with hot reload (inside devcontainer)
-cd /workspace/backend
-uvicorn main:app --host 0.0.0.0 --port 8000 --reload
-
-# Stop everything
-docker compose down
-```
-
 **Ports (inside the dev container):**
 
 | Service | Port | URL |
@@ -424,6 +311,3 @@ docker compose down
 | Your FastAPI backend | 8000 | `http://localhost:8000/docs` |
 | Robot simulator API | 5000 | `http://localhost:5000/docs` |
 
----
-
-*Questions? Raise your hand or post in the module Teams channel.*
